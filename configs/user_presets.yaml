@@ -1,0 +1,3 @@
+# 用户自定义风格预设（可选）
+# 格式: 显示名: preset_key（需在 dip/preset_lut.py 中实现对应 key，或使用内置 key）
+presets: {}

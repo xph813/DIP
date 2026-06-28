@@ -1,0 +1,29 @@
+# AI Photo Coach
+torch>=2.0
+torchvision>=0.15
+timm>=0.9
+opencv-python>=4.8
+numpy>=1.24
+Pillow>=10.0
+pandas>=2.0
+scipy>=1.11
+scikit-image>=0.22
+PyYAML>=6.0
+packaging>=20.0
+tqdm>=4.66
+matplotlib>=3.8
+safetensors>=0.4
+pyside6>=6.6
+onnxruntime-gpu>=1.16; platform_system != "Darwin"
+onnxruntime>=1.16; platform_system == "Darwin"
+ultralytics>=8.0
+faiss-cpu>=1.7
+transformers>=4.45
+accelerate>=0.34
+bitsandbytes>=0.43
+qwen-vl-utils>=0.0.8
+rawpy>=0.21; platform_system != "Darwin"
+fastapi>=0.115
+uvicorn[standard]>=0.32
+python-multipart>=0.0.12
+diffusers>=0.30

@@ -1,0 +1,27 @@
+# 冲榜配置：全量 AVA + Swin-Base + 30 epoch（warmup + cosine）
+extends: default.yaml
+
+experiment_name: aesthetic_full_base
+
+model:
+  backbone: swin_base_patch4_window7_224
+
+paths:
+  swin_pretrained: weights/swin/swin_base_patch4_window7_224.safetensors
+  checkpoints: checkpoints/aesthetic_base
+
+train:
+  subset_size: 0              # 全量 train（~235k，不含 official test）
+  epochs: 30
+  warmup_epochs: 2            # 前 2 epoch 线性 warmup，再 cosine 退火
+  batch_size: 32              # 3090 24GB；OOM 改 24
+  num_workers: 12
+  val_max_samples: 10000      # 验证子集（从 2 万 test 中采样，更稳）
+  backbone_lr: 5.0e-5
+  head_lr: 5.0e-4
+  weight_decay: 0.05
+  save_every: 5
+  amp: true
+
+inference:
+  checkpoint: checkpoints/aesthetic_base/best_srcc.pt

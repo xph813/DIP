@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 摄影 Coach · Web</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/style.css?v=202606265" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="header sticky">
+    <div class="brand">
+      <h1>AI 摄影 Coach</h1>
+      <p class="subtitle">诊断纵向浏览 · 编辑区左右并排（图 + 滑块）</p>
+    </div>
+    <nav class="nav">
+      <a href="#sec-diagnose">诊断</a>
+      <a href="#sec-refs">参考</a>
+      <a href="#sec-edit">编辑</a>
+      <a href="#sec-tools">工具</a>
+    </nav>
+    <div class="header-actions">
+      <label class="btn">选图<input type="file" id="fileInput" accept=".jpg,.jpeg,.png,.webp,.bmp,.tif,.tiff,.arw,.nef,.nrw,.cr2,.cr3,.dng,.raf,.orf,.rw2,.pef,.srw" hidden /></label>
+      <button class="btn btn-accent" id="btnAnalyze" disabled>分析</button>
+      <label class="btn btn-ghost">批量<input type="file" id="batchInput" multiple hidden accept="image/*,.arw,.nef,.cr2,.cr3,.dng" /></label>
+      <label class="btn btn-ghost">连拍<input type="file" id="compareInput" multiple hidden accept="image/*,.arw,.nef,.cr2,.cr3,.dng" /></label>
+      <button class="btn btn-ghost" id="btnExportMd" disabled>导出 MD</button>
+      <button class="btn btn-ghost" id="btnExportXmp" disabled>XMP</button>
+      <button class="btn btn-ghost" id="btnSaveSession" disabled>存会话</button>
+      <label class="btn btn-ghost">加载会话<input type="file" id="sessionInput" accept=".json" hidden /></label>
+    </div>
+    <p class="status" id="status">请选择照片或 RAW 原片</p>
+  </header>
+
+  <div class="page page-wide">
+    <!-- § 诊断 -->
+    <section id="sec-diagnose" class="section">
+      <h2 class="section-title">诊断 · 只读分析</h2>
+      <div class="grid-hero">
+        <div class="card">
+          <h3>画面</h3>
+          <div class="image-box">
+            <img id="imgMain" alt="" />
+            <div class="ph" id="phMain">拖放图片到页面任意位置</div>
+          </div>
+        </div>
+        <div class="card metrics">
+          <h3>美学评分</h3>
+          <div class="score-lg" id="scoreMain">—</div>
+          <p class="scene" id="sceneMain"></p>
+          <h3>六维雷达</h3>
+          <div class="chart-box"><canvas id="radarMain"></canvas></div>
+          <div id="exifBox" class="exif"></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>教练报告</h3>
+        <pre class="report" id="reportText">分析完成后显示…</pre>
+      </div>
+      <div class="card">
+        <div class="row-between">
+          <h3>AI 深度点评 (Qwen2.5-VL)</h3>
+          <button class="btn btn-accent" id="btnVlm" disabled>生成点评</button>
+        </div>
+        <pre class="report vlm" id="vlmText">可选 · 首次较慢</pre>
+      </div>
+    </section>
+
+    <!-- § 参考 -->
+    <section id="sec-refs" class="section">
+      <h2 class="section-title">参考图 · 后期建议</h2>
+      <div class="card">
+        <div class="row-between">
+          <h3>3 同场景 + 2 跨场景灵感</h3>
+          <button class="btn btn-ghost" id="btnRefreshRefs" disabled>换一批</button>
+        </div>
+        <div class="refs-grid" id="refsGrid"></div>
+        <p class="hint muted">点击参考图或蓝色「风格迁移」按钮，对标参考图色调（LAB + Swin 选优）。</p>
+      </div>
+      <div class="card">
+        <h3>可执行后期建议（点击应用 → 跳转编辑区）</h3>
+        <div id="actionsList" class="actions"></div>
+      </div>
+    </section>
+
+    <!-- § 编辑：Lightroom 式 — 左图右滑块 -->
+    <section id="sec-edit" class="section section-edit">
+      <h2 class="section-title">编辑工作室</h2>
+
+      <div class="edit-workbench" id="editWorkbench">
+        <!-- 左：固定预览区 -->
+        <div class="edit-stage">
+          <div class="edit-stage-head">
+            <h3 class="edit-stage-title">预览</h3>
+            <div class="edit-toolbar edit-toolbar-compact">
+              <button class="btn btn-ghost btn-sm" id="btnCompareToggle" type="button" title="切换单图/并排">单图预览</button>
+              <button class="btn btn-ghost btn-sm" id="btnResetEdit" disabled>重置</button>
+              <button class="btn btn-ghost btn-sm" id="btnUndo" disabled>撤销</button>
+              <button class="btn btn-ghost btn-sm" id="btnSavePng" disabled>下载</button>
+              <button class="btn btn-ghost btn-sm" id="btnScorePrev" disabled>评分</button>
+              <button class="btn btn-ghost btn-sm" id="btnAnalyzePrev" disabled>分析</button>
+              <button class="btn btn-ghost btn-sm" id="btnSaveRecipe" disabled>存配方</button>
+              <label class="btn btn-ghost btn-sm">载配方<input type="file" id="recipeInput" accept=".json" hidden /></label>
+              <button class="btn btn-ghost btn-sm" id="btnApplyRecipe" disabled>用配方</button>
+            </div>
+          </div>
+          <p id="editScoreLine" class="hint"></p>
+
+          <div class="edit-compare edit-compare--single" id="editCompare">
+            <figure class="compare-item compare-before">
+              <figcaption>原图</figcaption>
+              <img id="imgBefore" alt="原图" />
+            </figure>
+            <figure class="compare-item compare-after">
+              <figcaption>预览</figcaption>
+              <img id="imgAfter" alt="预览" />
+            </figure>
+          </div>
+
+          <ul id="historyList" class="history"></ul>
+          <p id="stepsLine" class="hint"></p>
+        </div>
+
+        <!-- 右：Lightroom 式模块栏 -->
+        <aside class="edit-sidebar">
+          <nav class="lr-module-nav" role="tablist" aria-label="编辑模块">
+            <button type="button" class="lr-mod-btn active" data-mod="ai" role="tab" aria-selected="true">① AI 工具</button>
+            <button type="button" class="lr-mod-btn" data-mod="develop" role="tab" aria-selected="false">② 微调</button>
+          </nav>
+
+          <div class="lr-mod-panel active" id="lrModAi" role="tabpanel">
+            <div class="lr-tool-block">
+              <h4 class="lr-tool-title">VLM 描述改图</h4>
+              <p class="muted lr-tool-desc">自然语言描述 → Coach 看图规划 → 选方案应用。</p>
+              <div class="ai-row ai-row-stack">
+                <input type="text" id="aiGoalInput" placeholder="裁一半再拉直、电影感调色…" list="goalHints" />
+                <datalist id="goalHints">
+                  <option value="画面太大，帮我裁出主体，要好看"></option>
+                  <option value="裁切出原图大小的1/2，然后拉直图"></option>
+                  <option value="我想要大师构图与调色"></option>
+                  <option value="大师调色，电影感"></option>
+                  <option value="画面有点倾斜，请拉直。然后调整构图+调色"></option>
+                </datalist>
+                <button class="btn btn-accent" id="btnAiEdit" disabled>AI 帮我改</button>
+              </div>
+              <pre id="aiCoachPlan" class="coach-plan"></pre>
+              <div id="previewChoices" class="preview-choices" hidden></div>
+            </div>
+
+            <div class="lr-tool-block">
+              <h4 class="lr-tool-title">3D-LUT 神经网络调色</h4>
+              <p class="muted lr-tool-desc">FiveK 专家 LUT 全图调色；完成后可查看等效参数报告。</p>
+              <button class="btn btn-accent btn-block" id="btnLut3d" disabled>运行 3D-LUT</button>
+            </div>
+
+            <details class="edit-fold lr-sub-fold">
+              <summary>快捷文字指令</summary>
+              <div class="fold-body">
+                <div class="instr-row">
+                  <input type="text" id="instrInput" list="instrList" placeholder="让画面更通透一点" />
+                  <datalist id="instrList">
+                    <option>让画面更通透一点</option><option>调暖一点</option><option>对比度 +10%</option>
+                    <option>更电影感</option><option>裁切特写</option>
+                  </datalist>
+                  <select id="presetSelect" aria-label="风格预设"></select>
+                  <button class="btn btn-accent" id="btnApplyInstr" disabled>应用</button>
+                </div>
+              </div>
+            </details>
+
+            <details class="edit-fold lr-sub-fold">
+              <summary>Pix2Pix 创意改图</summary>
+              <div class="fold-body">
+                <div class="pix2pix-row">
+                  <input type="text" id="pix2pixInput" placeholder="creative sunset mood" />
+                  <button class="btn btn-ghost btn-sm" id="btnPix2pix" disabled>运行</button>
+                </div>
+                <p id="advancedLine" class="hint advanced-line"></p>
+              </div>
+            </details>
+          </div>
+
+          <div class="lr-mod-panel" id="lrModDevelop" role="tabpanel" hidden>
+            <p class="hint muted develop-import-hint">微调含<strong>直方图 + 点曲线</strong>（色调曲线分组内），以当前预览图为底；AI 报告仅含基本参数参考。</p>
+            <div class="develop-toolbar develop-toolbar-block">
+              <button type="button" class="btn btn-ghost btn-sm" id="btnDevelopBase" disabled title="以当前预览图为调色底图">更新底图</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btnDevelopLoadReport" disabled hidden>从报告载入</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btnDevelopReset" disabled>重置滑块</button>
+              <button type="button" class="btn btn-accent btn-sm" id="btnDevelopApply" disabled>应用微调</button>
+            </div>
+            <div id="developSliders" class="develop-sliders"></div>
+            <p id="developPreviewLine" class="hint"></p>
+            <div class="card develop-report-card develop-report-inline" id="developReportCard" hidden>
+              <h3>等效参数报告</h3>
+              <pre id="developReport" class="develop-report-body"></pre>
+            </div>
+          </div>
+
+          <label class="chk sidebar-chk"><input type="checkbox" id="chkAutoAnalyze" checked /> 编辑后自动更新雷达</label>
+        </aside>
+      </div>
+
+      <div class="card edit-radar-panel" id="editRadarPanel">
+        <h3>雷达对比 · 编辑前后</h3>
+        <p class="muted radar-desc">六维得分变化（需先分析原图；编辑后可点「分析」或勾选自动更新）。</p>
+        <div class="grid-radar grid-radar-wide">
+          <div class="radar-cell">
+            <h4>原图</h4>
+            <div class="chart-sm chart-radar"><canvas id="radarOrig"></canvas></div>
+          </div>
+          <div class="radar-cell">
+            <h4>预览</h4>
+            <div class="chart-sm chart-radar"><canvas id="radarPrev"></canvas></div>
+          </div>
+        </div>
+        <p id="editDeltaLine" class="hint accent radar-delta"></p>
+      </div>
+    </section>
+
+    <!-- § 工具 -->
+    <section id="sec-tools" class="section">
+      <h2 class="section-title">批量 · 连拍 · 相册</h2>
+      <div class="card" id="batchCard" hidden>
+        <h3>批量 / 相册项目</h3>
+        <pre id="albumText" class="report"></pre>
+        <div class="table-wrap"><table id="batchTable"><thead><tr><th>#</th><th>文件</th><th>美学</th><th>场景</th><th>摘要</th></tr></thead><tbody></tbody></table></div>
+      </div>
+      <div class="card" id="compareCard" hidden>
+        <h3>连拍对比</h3>
+        <div id="compareGrid" class="compare-grid"></div>
+      </div>
+    </section>
+  </div>
+
+  <script src="/static/app.js?v=202606266"></script>
+</body>
+</html>

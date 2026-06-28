@@ -1,0 +1,29 @@
+# 3D-LUT 快速验证：AVA 5k 子集 + auto_enhance 伪标签
+extends: default.yaml
+
+experiment_name: lut3d_ava5k
+
+paths:
+  checkpoints: checkpoints/lut3d
+  lut_cache: cache/lut_pairs
+  fivek: datasets/FiveK
+
+model:
+  n_luts: 3
+  lut_size: 33
+
+train:
+  source: ava              # ava | fivek
+  subset_size: 5000
+  fivek_max_pairs: 500     # source=fivek 时 DNG 数量上限
+  batch_size: 8
+  num_workers: 4
+  epochs: 20
+  lr: 1.0e-4
+  weight_decay: 1.0e-5
+  save_every: 5
+  amp: true
+
+inference:
+  lut3d_checkpoint: checkpoints/lut3d/best.pt
+  use_lut3d: false         # 训练完成后改为 true

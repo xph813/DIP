@@ -1,0 +1,239 @@
+/* AI Photo Coach — 深色摄影工作台主题 */
+
+* {
+    font-family: "Noto Sans CJK SC", "Noto Sans SC", "WenQuanYi Micro Hei", sans-serif;
+}
+
+QMainWindow, QWidget {
+    background-color: #0f1117;
+    color: #e8eaed;
+}
+
+QTabWidget::pane {
+    border: 1px solid #2a2f3a;
+    border-radius: 8px;
+    background: #151820;
+    top: -1px;
+}
+
+QTabBar::tab {
+    background: #1a1d26;
+    color: #8b919a;
+    padding: 8px 18px;
+    margin-right: 2px;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+    border: 1px solid #2a2f3a;
+    border-bottom: none;
+}
+
+QTabBar::tab:selected {
+    background: #222631;
+    color: #e8eaed;
+    border-color: #3d7bf5;
+}
+
+QTabBar::tab:hover:!selected {
+    background: #1e222c;
+    color: #c8ccd2;
+}
+
+QGroupBox {
+    background: #1a1d26;
+    border: 1px solid #2a2f3a;
+    border-radius: 10px;
+    margin-top: 14px;
+    padding: 12px 10px 10px 10px;
+    font-weight: 600;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    subcontrol-position: top left;
+    left: 12px;
+    padding: 0 6px;
+    color: #9aa0a8;
+}
+
+QPushButton {
+    background: #222631;
+    color: #e8eaed;
+    border: 1px solid #353b48;
+    border-radius: 6px;
+    padding: 6px 14px;
+    min-height: 28px;
+}
+
+QPushButton:hover {
+    background: #2a3040;
+    border-color: #4a5568;
+}
+
+QPushButton:pressed {
+    background: #1a1d26;
+}
+
+QPushButton:disabled {
+    color: #555b66;
+    border-color: #2a2f3a;
+}
+
+QPushButton#primaryBtn {
+    background: #3d7bf5;
+    border-color: #3d7bf5;
+    color: #ffffff;
+    font-weight: 600;
+}
+
+QPushButton#primaryBtn:hover {
+    background: #5b93ff;
+}
+
+QPushButton#primaryBtn:disabled {
+    background: #2a3550;
+    border-color: #2a3550;
+    color: #666;
+}
+
+QPushButton#ghostBtn {
+    background: transparent;
+    border-color: #353b48;
+    color: #9aa0a8;
+}
+
+QFrame#toolbarFrame {
+    background: #151820;
+    border: 1px solid #2a2f3a;
+    border-radius: 10px;
+    padding: 4px;
+}
+
+QFrame#scoreCard {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 #1e2433, stop:1 #1a1d26);
+    border: 1px solid #2f3848;
+    border-radius: 12px;
+}
+
+QLabel#scoreValue {
+    font-size: 36px;
+    font-weight: 700;
+    color: #5b9cf5;
+}
+
+QLabel#scoreCaption {
+    font-size: 11px;
+    color: #8b919a;
+}
+
+QLabel#statusBar {
+    color: #8b919a;
+    padding: 4px 8px;
+    font-size: 12px;
+}
+
+QTextEdit, QPlainTextEdit, QListWidget {
+    background: #151820;
+    border: 1px solid #2a2f3a;
+    border-radius: 8px;
+    padding: 6px;
+    color: #e8eaed;
+    selection-background-color: #3d7bf5;
+}
+
+QComboBox {
+    background: #151820;
+    border: 1px solid #353b48;
+    border-radius: 6px;
+    padding: 4px 8px;
+    min-height: 28px;
+}
+
+QComboBox::drop-down {
+    border: none;
+    width: 24px;
+}
+
+QComboBox QAbstractItemView {
+    background: #1a1d26;
+    border: 1px solid #353b48;
+    selection-background-color: #3d7bf5;
+}
+
+QScrollArea {
+    border: none;
+    background: transparent;
+}
+
+QScrollBar:vertical {
+    background: #151820;
+    width: 10px;
+    border-radius: 5px;
+}
+
+QScrollBar::handle:vertical {
+    background: #353b48;
+    border-radius: 5px;
+    min-height: 24px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background: #4a5568;
+}
+
+QCheckBox {
+    spacing: 6px;
+    color: #c8ccd2;
+}
+
+QCheckBox::indicator {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    border: 1px solid #353b48;
+    background: #151820;
+}
+
+QCheckBox::indicator:checked {
+    background: #3d7bf5;
+    border-color: #3d7bf5;
+}
+
+QSplitter::handle {
+    background: #2a2f3a;
+    width: 2px;
+}
+
+QToolBox::tab {
+    background: #1a1d26;
+    border-radius: 6px;
+    padding: 6px;
+}
+
+QToolTip {
+    background: #222631;
+    color: #e8eaed;
+    border: 1px solid #353b48;
+    padding: 4px 8px;
+}
+
+QLabel#refThumb {
+    border: 1px solid #353b48;
+    background: #151820;
+    border-radius: 8px;
+    color: #666;
+}
+
+QLabel#refThumb:hover {
+    border-color: #3d7bf5;
+}
+
+QLabel#previewChoice {
+    border: 2px solid #353b48;
+    background: #151820;
+    border-radius: 8px;
+}
+
+QLabel#previewChoice:hover {
+    border-color: #3d7bf5;
+}

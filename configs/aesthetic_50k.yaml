@@ -1,0 +1,9 @@
+# MVP 快速验证：AVA 5 万训练子集
+extends: default.yaml
+
+experiment_name: aesthetic_50k
+
+train:
+  subset_size: 50000
+  epochs: 20
+  batch_size: 64

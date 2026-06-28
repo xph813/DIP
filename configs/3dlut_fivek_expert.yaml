@@ -1,0 +1,28 @@
+# 3D-LUT：FiveK 专家修图真标签（hf-mirror WebP → jpg 缓存）
+extends: default.yaml
+
+experiment_name: lut3d_fivek_expert
+
+paths:
+  checkpoints: checkpoints/lut3d
+  lut_cache: datasets/FiveK_expert_hf/cache_expert_c
+
+model:
+  n_luts: 3
+  lut_size: 33
+
+train:
+  source: fivek_expert
+  fivek_max_pairs: 0              # 0=用全部已下载对
+  batch_size: 8
+  num_workers: 4
+  epochs: 30
+  lr: 1.0e-4
+  weight_decay: 1.0e-5
+  save_every: 5
+  log_every: 50
+  amp: true
+
+inference:
+  lut3d_checkpoint: checkpoints/lut3d/best.pt
+  use_lut3d: true

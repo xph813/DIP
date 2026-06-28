@@ -1,0 +1,103 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+pip-wheel-metadata/
+*.manifest
+*.spec
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Test / coverage / type check
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+coverage.xml
+*.cover
+
+# --- IDE / OS ---
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Secrets / local config ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+secrets.yaml
+
+# --- ML: datasets & weights (too large for GitHub) ---
+datasets/
+weights/
+checkpoints/
+cache/
+indexes/
+
+# Model / index binaries (safety net outside dirs above)
+*.pt
+*.pth
+*.onnx
+*.safetensors
+*.bin
+*.ckpt
+*.faiss
+*.h5
+*.pkl
+*.pickle
+
+# Hugging Face / torch hub caches
+**/.cache/
+.huggingface/
+
+# --- Training logs & experiment artifacts ---
+logs/
+*.log
+wandb/
+runs/
+tensorboard/
+mlruns/
+
+# --- Local test media & redundant archives ---
+test.jpeg
+test1.jpeg
+*.zip
+
+# --- Web / runtime temp ---
+uploads/
+tmp/
+temp/
+*.tmp
+
+# --- Migration / copy artifacts ---
+.copy_log.txt
+
+# --- Course materials (keep local, optional for public repo) ---
+大作业说明.pdf
+
+# --- Compiled / packaged app ---
+*.exe
+*.app
+*.dmg

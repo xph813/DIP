@@ -1,0 +1,68 @@
+# AI Photo Coach — 全局路径与默认参数
+project_root: .
+
+paths:
+  ava_images: datasets/AVA/images/AVA_dataset/image
+  ava_meta: datasets/AVA/meta/aesthetics-master/data/ava
+  ava_test_list: datasets/AVA/meta/aesthetics-master/data/ava/aesthetics_image_lists/generic_test.jpgl
+  swin_pretrained: weights/swin/swin_tiny_patch4_window7_224.safetensors
+  checkpoints: checkpoints/aesthetic
+  experiments: logs/experiments
+  kupcp: datasets/KU-PCP
+  u2net_onnx: weights/u2net/u2net.onnx
+  rtdetr_weights: weights/rtdetr/rtdetr-l.pt
+  composition_checkpoint: checkpoints/composition/best_f1.pt
+  scene_checkpoint: checkpoints/scene/best_acc.pt
+  fivek: datasets/FiveK
+  lut_cache: cache/lut_pairs
+  lut3d_checkpoint: checkpoints/lut3d/best.pt
+  qwen_vl: weights/qwen2.5-vl
+  faiss_index: indexes/faiss_ava/index.faiss
+  faiss_meta: indexes/faiss_ava/meta.json
+  user_faiss_index: indexes/user_refs/index.faiss
+  user_faiss_meta: indexes/user_refs/meta.json
+  instruct_pix2pix: weights/instruct-pix2pix
+
+retrieval:
+  same_scene_k: 3
+  inspire_k: 2
+  use_user_index: false
+  auto_user_index: true   # 索引存在时自动合并用户参考图
+
+model:
+  backbone: swin_base_patch4_window7_224
+  input_size: 224
+  resize_short: 256
+  n_luts: 3
+  lut_size: 33
+
+train:
+  seed: 42
+  batch_size: 64
+  num_workers: 8
+  epochs: 30
+  subset_size: 50000
+  val_max_samples: 5000
+  backbone_lr: 1.0e-4
+  head_lr: 1.0e-3
+  weight_decay: 0.05
+  save_every: 10
+  amp: true
+
+inference:
+  checkpoint: checkpoints/aesthetic_base/best_srcc.pt
+  use_saliency: true
+  use_rtdetr: true
+  use_composition_head: true
+  use_scene_head: true
+  use_retrieval: true
+  use_lut3d: true           # FiveK 专家修图 2000 对训练 → checkpoints/lut3d/best.pt
+  use_vlm: true
+  vlm_4bit: true
+  use_vlm_edit_planner: true
+  use_pix2pix: true
+  use_pix2pix_generative: false   # false=按指令调色/裁切/拉直；true=扩散模型重绘（易失真）
+  pix2pix_steps: 20
+  pix2pix_max_side: 512
+  pix2pix_guidance: 8.0
+  pix2pix_image_guidance: 1.0

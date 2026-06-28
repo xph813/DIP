@@ -1,0 +1,24 @@
+# KU-PCP 构图多标签头（Swin-Base，冻结骨干 + 训练 head）
+extends: default.yaml
+
+experiment_name: composition
+
+model:
+  backbone: swin_base_patch4_window7_224
+
+paths:
+  swin_pretrained: weights/swin/swin_base_patch4_window7_224.safetensors
+  checkpoints: checkpoints/composition
+  kupcp: datasets/KU-PCP
+
+train:
+  batch_size: 32
+  num_workers: 4
+  epochs: 40
+  warmup_epochs: 2
+  backbone_lr: 0.0          # 0 = 冻结骨干
+  head_lr: 1.0e-3
+  weight_decay: 0.01
+  save_every: 10
+  amp: true
+  threshold: 0.5

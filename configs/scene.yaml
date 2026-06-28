@@ -1,0 +1,29 @@
+# Places365 粗场景 8 类（Swin-Base，骨干微调 + 50 万子集）
+extends: default.yaml
+
+experiment_name: scene_v2
+
+model:
+  backbone: swin_base_patch4_window7_224
+
+paths:
+  swin_pretrained: weights/swin/swin_base_patch4_window7_224.safetensors
+  checkpoints: checkpoints/scene
+  places365: datasets/Places365
+
+train:
+  subset_size: 500000       # 50 万；全量改 0（约 180 万，耗时更长）
+  batch_size: 32              # 微调骨干时减小 batch
+  num_workers: 8
+  epochs: 20
+  warmup_epochs: 1
+  backbone_lr: 1.0e-5         # >0 解冻骨干
+  head_lr: 1.0e-3
+  weight_decay: 0.01
+  save_every: 5
+  log_every: 2000             # 每 N batch 写一行进度到 train.log
+  amp: true
+
+inference:
+  scene_checkpoint: checkpoints/scene/best_acc.pt
+  use_scene_head: true
