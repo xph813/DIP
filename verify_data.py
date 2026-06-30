@@ -165,7 +165,7 @@ def main() -> None:
         print(f"\n缺少必需项: {', '.join(missing_required)}")
     else:
         print("\n必需数据集/权重均已就绪，可以开始训练。")
-    print("△ = 可选加分项，缺失不影响 MVP/完整版主流程。")
+    print("△ = 可选项，缺失不影响主流程。")
 
 
 if __name__ == "__main__":

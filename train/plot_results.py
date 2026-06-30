@@ -10,6 +10,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
+plt.rcParams["font.family"] = "Times New Roman"
+
 
 def _read_metrics(exp_dir: Path) -> list[dict]:
     rows = []

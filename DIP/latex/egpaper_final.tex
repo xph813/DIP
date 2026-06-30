@@ -1,440 +1,481 @@
+% !TEX root = egpaper_final.tex
 \documentclass[10pt,twocolumn,letterpaper]{article}
 
 \usepackage{cvpr}
-\usepackage{times}
 \usepackage{epsfig}
 \usepackage{graphicx}
 \usepackage{amsmath}
 \usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{caption}
+% 中文排版规范：图/表编号与标题之间用空格分隔，而非英文默认的冒号
+\captionsetup{labelsep=quad}
+\captionsetup[table]{position=top,skip=4pt}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,calc}
+\usepackage[UTF8,fontset=fandol]{ctex}
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{}
 
-% Include other packages here, before hyperref.
-
-% If you comment hyperref and then uncomment it, you should delete
-% egpaper.aux before re-running latex.  (Or just hit 'q' on the first latex
-% run, let it finish, and you should be clear).
 \usepackage[breaklinks=true,bookmarks=false]{hyperref}
+% 去掉引用/链接周围的彩色方框（绿框/红框），改为黑色无框
+\hypersetup{hidelinks,colorlinks=false,pdfborder={0 0 0}}
 
-\cvprfinalcopy % *** Uncomment this line for the final submission
+\cvprfinalcopy
+\setcounter{page}{1}
 
-\def\cvprPaperID{****} % *** Enter the CVPR Paper ID here
-\def\httilde{\mbox{\tt\raisebox{-.5ex}{\symbol{126}}}}
+\newcommand{\figph}[2][3.0cm]{%
+  \fbox{\parbox[c][#1][c]{0.92\linewidth}{\centering\small #2}}}
 
-% Pages are numbered in submission mode, and unnumbered in camera-ready
-%\ifcvprfinal\pagestyle{empty}\fi
-\setcounter{page}{4321}
 \begin{document}
 
-%%%%%%%%% TITLE
-\title{\LaTeX\ Author Guidelines for CVPR Proceedings}
-
-\author{First Author\\
-Institution1\\
-Institution1 address\\
-{\tt\small firstauthor@i1.org}
-% For a paper whose authors are all at the same institution,
-% omit the following lines up until the closing ``}''.
-% Additional authors and addresses can be added with ``\and'',
-% just like the second author.
-% To save space, use either the email address or home page, not both
-\and
-Second Author\\
-Institution2\\
-First line of institution2 address\\
-{\tt\small secondauthor@i2.org}
-}
-
+\title{AI 摄影教练：传统图像处理与深度神经网络的结合}
+\author{冯江雨25215127\\
+{\tt\small fengjy78@mail2.sysu.edu.cn}}
 \maketitle
-%\thispagestyle{empty}
 
-%%%%%%%%% ABSTRACT
 \begin{abstract}
-   The ABSTRACT is to be in fully-justified italicized text, at the top
-   of the left-hand column, below the author and affiliation
-   information. Use the word ``Abstract'' as the title, in 12-point
-   Times, boldface type, centered relative to the column, initially
-   capitalized. The abstract is to be in 10-point, single-spaced type.
-   Leave two blank lines after the Abstract, then begin the main text.
-   Look at previous CVPR abstracts to get a feel for style and length.
+本文记录了数字图像处理课程大作业中实现的一套桌面/网页端"AI 摄影教练"系统。系统对一张照片给出美学评分、分项诊断、拍摄与后期建议，并支持自动调色与裁切。核心由四部分构成：以 Swin Transformer 为共享主题的多任务网络（美学、构图、场景）；RT-DETR 主体检测与 U2-Net 显著性；FiveK 上训练的可学习 3D-LUT；以及 OpenCV 实现的曝光/白平衡/色彩等基础诊断。四者在六维雷达图中汇总后再生成建议。训练与评测使用 AVA、KU-PCP、Places365、FiveK 等公开数据集，以及一批自己拍摄的照片并用 LabelImg 标注的照片。最终训练结果：美学评分 SRCC 0.732，构图 macro-F1 0.719，场景准确率 79.9\%，3D-LUT 验证 PSNR 19.36 dB。未达预期模块：专家版 3D-LUT 反而更差、InstructPix2Pix与多模态模型VLM改图不稳定。代码仓库：\url{https://github.com/xph813/DIP}。
 \end{abstract}
 
-%%%%%%%%% BODY TEXT
-\section{Introduction}
+\section{引言}
 
-Please follow the steps outlined below when submitting your manuscript to
-the IEEE Computer Society Press.  This style guide now has several
-important modifications (for example, you are no longer warned against the
-use of sticky tape to attach your artwork to the paper), so all authors
-should read this new version.
+选择这个题目的原因，最近正在学习摄影与摄影后期。同时正在学习数字图像处理课程，而且这学期的讨论班上学习了Swin Transformer与DETR，于是想把三者结合起来，创建一个不同于Lightroom、Photoshop等传统修图软件的AI修图软件，帮助没有专业摄影知识的人分析照片、拍好照片。当然这个项目就是一个简单的AI agent，虽然功能十分不完善，但是可以作为一个学习与实践的例子，而且可以作为一个简单的AI修图软件的demo，同时将它作为讨论班、数字图像处理、摄影课作为讨论版、数字图像处理、摄影三个课程的结合。
 
-%-------------------------------------------------------------------------
-\subsection{Language}
+我把传统的数字图像处理与神经网络相结合，一方面是传统数字图像处理：直方图、空间滤波、HSV 色彩分析，这些传统的、可理解的、有显式数学表达式的；另一方面是神经网络：照片"好不好看"、用了什么构图、属于什么场景、主体在哪里，靠手写规则很难做好。本实验是把两者接起来。Swin、RT-DETR 的选型来自讨论班与组员一起学的 Transformer相关模型；U2-Net 与 3D-LUT 则分别负责显著性和调色。多模态模型因为实验效果不理想，只做简单陈述。
 
-All manuscripts must be in English.
+\section{系统简介}
 
-\subsection{Dual submission}
-
-Please refer to the author guidelines on the CVPR 2017 web page for a
-discussion of the policy on dual submissions.
-
-\subsection{Paper length}
-Papers, excluding the references section,
-must be no longer than eight pages in length. The references section
-will not be included in the page count, and there is no limit on the
-length of the references section. For example, a paper of eight pages
-with two pages of references would have a total length of 10 pages.
-{\bf There will be no extra page charges for
-  CVPR 2017.}
-
-Overlength papers will simply not be reviewed.  This includes papers
-where the margins and formatting are deemed to have been significantly
-altered from those laid down by this style guide.  Note that this
-\LaTeX\ guide already sets figure captions and references in a smaller font.
-The reason such papers will not be reviewed is that there is no provision for
-supervised revisions of manuscripts.  The reviewing process cannot determine
-the suitability of the paper for presentation in eight pages if it is
-reviewed in eleven.  
-
-%-------------------------------------------------------------------------
-\subsection{The ruler}
-The \LaTeX\ style defines a printed ruler which should be present in the
-version submitted for review.  The ruler is provided in order that
-reviewers may comment on particular lines in the paper without
-circumlocution.  If you are preparing a document using a non-\LaTeX\
-document preparation system, please arrange for an equivalent ruler to
-appear on the final output pages.  The presence or absence of the ruler
-should not change the appearance of any other content on the page.  The
-camera ready copy should not contain a ruler. (\LaTeX\ users may uncomment
-the \verb'\cvprfinalcopy' command in the document preamble.)  Reviewers:
-note that the ruler measurements do not align well with lines in the paper
---- this turns out to be very difficult to do well when the paper contains
-many figures and equations, and, when done, looks ugly.  Just use fractional
-references (e.g.\ this line is $095.5$), although in most cases one would
-expect that the approximate location will be adequate.
-
-\subsection{Mathematics}
-
-Please number all of your sections and displayed equations.  It is
-important for readers to be able to refer to any particular equation.  Just
-because you didn't refer to it in the text doesn't mean some future reader
-might not need to refer to it.  It is cumbersome to have to use
-circumlocutions like ``the equation second from the top of page 3 column
-1''.  (Note that the ruler will not be present in the final copy, so is not
-an alternative to equation numbers).  All authors will benefit from reading
-Mermin's description of how to write mathematics:
-\url{http://www.pamitc.org/documents/mermin.pdf}.
-
-
-\subsection{Blind review}
-
-Many authors misunderstand the concept of anonymizing for blind
-review.  Blind review does not mean that one must remove
-citations to one's own work---in fact it is often impossible to
-review a paper unless the previous citations are known and
-available.
-
-Blind review means that you do not use the words ``my'' or ``our''
-when citing previous work.  That is all.  (But see below for
-techreports.)
-
-Saying ``this builds on the work of Lucy Smith [1]'' does not say
-that you are Lucy Smith; it says that you are building on her
-work.  If you are Smith and Jones, do not say ``as we show in
-[7]'', say ``as Smith and Jones show in [7]'' and at the end of the
-paper, include reference 7 as you would any other cited work.
-
-An example of a bad paper just asking to be rejected:
-\begin{quote}
-\begin{center}
-    An analysis of the frobnicatable foo filter.
-\end{center}
-
-   In this paper we present a performance analysis of our
-   previous paper [1], and show it to be inferior to all
-   previously known methods.  Why the previous paper was
-   accepted without this analysis is beyond me.
-
-   [1] Removed for blind review
-\end{quote}
-
-
-An example of an acceptable paper:
-
-\begin{quote}
-\begin{center}
-     An analysis of the frobnicatable foo filter.
-\end{center}
-
-   In this paper we present a performance analysis of the
-   paper of Smith \etal [1], and show it to be inferior to
-   all previously known methods.  Why the previous paper
-   was accepted without this analysis is beyond me.
-
-   [1] Smith, L and Jones, C. ``The frobnicatable foo
-   filter, a fundamental contribution to human knowledge''.
-   Nature 381(12), 1-213.
-\end{quote}
-
-If you are making a submission to another conference at the same time,
-which covers similar or overlapping material, you may need to refer to that
-submission in order to explain the differences, just as you would if you
-had previously published related work.  In such cases, include the
-anonymized parallel submission~\cite{Authors14} as additional material and
-cite it as
-\begin{quote}
-[1] Authors. ``The frobnicatable foo filter'', F\&G 2014 Submission ID 324,
-Supplied as additional material {\tt fg324.pdf}.
-\end{quote}
-
-Finally, you may feel you need to tell the reader that more details can be
-found elsewhere, and refer them to a technical report.  For conference
-submissions, the paper must stand on its own, and not {\em require} the
-reviewer to go to a techreport for further details.  Thus, you may say in
-the body of the paper ``further details may be found
-in~\cite{Authors14b}''.  Then submit the techreport as additional material.
-Again, you may not assume the reviewers will read this material. 
-
-Sometimes your paper is about a problem which you tested using a tool which
-is widely known to be restricted to a single institution.  For example,
-let's say it's 1969, you have solved a key problem on the Apollo lander,
-and you believe that the CVPR70 audience would like to hear about your
-solution.  The work is a development of your celebrated 1968 paper entitled
-``Zero-g frobnication: How being the only people in the world with access to
-the Apollo lander source code makes us a wow at parties'', by Zeus \etal.
-
-You can handle this paper like any other.  Don't write ``We show how to
-improve our previous work [Anonymous, 1968].  This time we tested the
-algorithm on a lunar lander [name of lander removed for blind review]''.
-That would be silly, and would immediately identify the authors. Instead
-write the following:
-\begin{quotation}
-\noindent
-   We describe a system for zero-g frobnication.  This
-   system is new because it handles the following cases:
-   A, B.  Previous systems [Zeus et al. 1968] didn't
-   handle case B properly.  Ours handles it by including
-   a foo term in the bar integral.
-
-   ...
-
-   The proposed system was integrated with the Apollo
-   lunar lander, and went all the way to the moon, don't
-   you know.  It displayed the following behaviours
-   which show how well we solved cases A and B: ...
-\end{quotation}
-As you can see, the above text follows standard scientific convention,
-reads better than the first version, and does not explicitly name you as
-the authors.  A reviewer might think it likely that the new paper was
-written by Zeus \etal, but cannot make any decision based on that guess.
-He or she would have to be sure that no other authors could have been
-contracted to solve problem B.
-
-FAQ: Are acknowledgements OK?  No.  Leave them for the final copy.
-
+系统按“先诊断、再汇总、最后给建议与改图”的步骤进行。如图~\ref{fig:system}一张照片进入后分三路：OpenCV 计算曝光/白平衡/色彩；Swin Transformer一次前向给出美学分、构图与场景类别；RT-DETR 与 U2-Net 给出主体框和显著性重心。结果汇总为六维雷达（曝光、构图、色彩、清晰度、主体、美学），再生成建议。改图时，使用预设 LUT、3D-LUT 或智能裁切进行前后对比。
 
 \begin{figure}[t]
-\begin{center}
-\fbox{\rule{0pt}{2in} \rule{0.9\linewidth}{0pt}}
-   %\includegraphics[width=0.8\linewidth]{egfigure.eps}
-\end{center}
-   \caption{Example of caption.  It is set in Roman so that mathematics
-   (always set in Roman: $B \sin A = A \sin B$) may be included without an
-   ugly clash.}
-\label{fig:long}
-\label{fig:onecol}
+\centering
+\begin{tikzpicture}[
+  node distance=4mm and 6mm,
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, inner sep=3pt, minimum height=7mm},
+  dip/.style={box, fill=blue!12, draw=blue!60},
+  nn/.style={box, fill=orange!15, draw=orange!70!black, line width=0.9pt},
+  fuse/.style={box, fill=green!12, draw=green!50!black, line width=0.9pt},
+  outbox/.style={box, fill=gray!10},
+  arr/.style={-{Latex[length=2mm]}, thick, draw=gray!70}]
+  \node[outbox, fill=purple!8] (img) {输入照片};
+  \node[dip, right=of img] (dip) {传统 DIP\\曝光/白平衡/色彩};
+  \node[nn, above=of dip] (swin) {Swin 多任务\\美学·构图·场景};
+  \node[dip, below=of dip] (det) {RT-DETR + U2-Net\\主体框·显著性};
+  \node[fuse, right=13mm of dip] (fuse) {汇总\\六维雷达};
+  \node[outbox, right=of fuse] (sug) {诊断与建议};
+  \node[outbox, below=of sug] (edit) {调色/裁切};
+  \draw[arr] (img) -- (dip);
+  \draw[arr] (img.east) to[bend left=20] (swin.west);
+  \draw[arr] (img.east) to[bend right=20] (det.west);
+  \draw[arr] (swin.east) -- (fuse.west);
+  \draw[arr] (dip.east) -- (fuse.west);
+  \draw[arr] (det.east) -- (fuse.west);
+  \draw[arr] (fuse) -- (sug);
+  \draw[arr] (fuse.south) |- (edit.west);
+\end{tikzpicture}
+\caption{流程图}
+\label{fig:system}
 \end{figure}
 
-\subsection{Miscellaneous}
+网页端界面与APP端借助 Cursor 的 Composer 2.5 Fast 辅助完成（vibe coding）。
 
-\noindent
-Compare the following:\\
-\begin{tabular}{ll}
- \verb'$conf_a$' &  $conf_a$ \\
- \verb'$\mathit{conf}_a$' & $\mathit{conf}_a$
-\end{tabular}\\
-See The \TeX book, p165.
+\section{数据采集与标注}
+\label{sec:data}
 
-The space after \eg, meaning ``for example'', should not be a
-sentence-ending space. So \eg is correct, {\em e.g.} is not.  The provided
-\verb'\eg' macro takes care of this.
+\subsection{公开数据集简介}
 
-When citing a multi-author paper, you may save space by using ``et alia'',
-shortened to ``\etal'' (not ``{\em et.\ al.}'' as ``{\em et}'' is a complete word.)
-However, use it only when there are three or more authors.  Thus, the
-following is correct: ``
-   Frobnication has been trendy lately.
-   It was introduced by Alpher~\cite{Alpher02}, and subsequently developed by
-   Alpher and Fotheringham-Smythe~\cite{Alpher03}, and Alpher \etal~\cite{Alpher04}.''
+表~\ref{tab:datasets} 汇总了主要数据来源。
 
-This is incorrect: ``... subsequently developed by Alpher \etal~\cite{Alpher03} ...''
-because reference~\cite{Alpher03} has just two authors.  If you use the
-\verb'\etal' macro provided, then you need not worry about double periods
-when used at the end of a sentence as in Alpher \etal.
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\setlength{\parskip}{0pt}
+\item \textbf{AVA}~\cite{ava}：约 25 万张 Flickr 照片，每张有几百名网友打的 1 到 10 分，形成评分分布，用于训练美学评分模型。
+\item \textbf{KU-PCP}~\cite{kupcp}：户外照片构图数据集，标注九类构图手法（三分法、居中、水平线等），一张图可同时属于多类。
+\item \textbf{Places365}~\cite{places365}：365 类场景图片（卧室、海滩、街道等），用于场景识别。
+\item \textbf{FiveK}：5000 张 RAW 照片及摄影师修图结果，原图与修图成对，用于训练自动调色。
+\end{itemize}
 
-For this citation style, keep multiple citations in numerical (not
-chronological) order, so prefer \cite{Alpher03,Alpher02,Authors14} to
-\cite{Alpher02,Alpher03,Authors14}.
-
-
-\begin{figure*}
-\begin{center}
-\fbox{\rule{0pt}{2in} \rule{.9\linewidth}{0pt}}
-\end{center}
-   \caption{Example of a short caption, which should be centered.}
-\label{fig:short}
-\end{figure*}
-
-%------------------------------------------------------------------------
-\section{Formatting your paper}
-
-All text must be in a two-column format. The total allowable width of the
-text area is $6\frac78$ inches (17.5 cm) wide by $8\frac78$ inches (22.54
-cm) high. Columns are to be $3\frac14$ inches (8.25 cm) wide, with a
-$\frac{5}{16}$ inch (0.8 cm) space between them. The main title (on the
-first page) should begin 1.0 inch (2.54 cm) from the top edge of the
-page. The second and following pages should begin 1.0 inch (2.54 cm) from
-the top edge. On all pages, the bottom margin should be 1-1/8 inches (2.86
-cm) from the bottom edge of the page for $8.5 \times 11$-inch paper; for A4
-paper, approximately 1-5/8 inches (4.13 cm) from the bottom edge of the
-page.
-
-%-------------------------------------------------------------------------
-\subsection{Margins and page numbering}
-
-All printed material, including text, illustrations, and charts, must be kept
-within a print area 6-7/8 inches (17.5 cm) wide by 8-7/8 inches (22.54 cm)
-high.
-Page numbers should be in footer with page numbers, centered and .75
-inches from the bottom of the page and make it start at the correct page
-number rather than the 4321 in the example.  To do this fine the line (around
-line 23)
-\begin{verbatim}
-%\ifcvprfinal\pagestyle{empty}\fi
-\setcounter{page}{4321}
-\end{verbatim}
-where the number 4321 is your assigned starting page.
-
-Make sure the first page is numbered by commenting out the first page being
-empty on line 46
-\begin{verbatim}
-%\thispagestyle{empty}
-\end{verbatim}
-
-
-%-------------------------------------------------------------------------
-\subsection{Type-style and fonts}
-
-Wherever Times is specified, Times Roman may also be used. If neither is
-available on your word processor, please use the font closest in
-appearance to Times to which you have access.
-
-MAIN TITLE. Center the title 1-3/8 inches (3.49 cm) from the top edge of
-the first page. The title should be in Times 14-point, boldface type.
-Capitalize the first letter of nouns, pronouns, verbs, adjectives, and
-adverbs; do not capitalize articles, coordinate conjunctions, or
-prepositions (unless the title begins with such a word). Leave two blank
-lines after the title.
-
-AUTHOR NAME(s) and AFFILIATION(s) are to be centered beneath the title
-and printed in Times 12-point, non-boldface type. This information is to
-be followed by two blank lines.
-
-The ABSTRACT and MAIN TEXT are to be in a two-column format.
-
-MAIN TEXT. Type main text in 10-point Times, single-spaced. Do NOT use
-double-spacing. All paragraphs should be indented 1 pica (approx. 1/6
-inch or 0.422 cm). Make sure your text is fully justified---that is,
-flush left and flush right. Please do not place any additional blank
-lines between paragraphs.
-
-Figure and table captions should be 9-point Roman type as in
-Figures~\ref{fig:onecol} and~\ref{fig:short}.  Short captions should be centred.
-
-\noindent Callouts should be 9-point Helvetica, non-boldface type.
-Initially capitalize only the first word of section titles and first-,
-second-, and third-order headings.
-
-FIRST-ORDER HEADINGS. (For example, {\large \bf 1. Introduction})
-should be Times 12-point boldface, initially capitalized, flush left,
-with one blank line before, and one blank line after.
-
-SECOND-ORDER HEADINGS. (For example, { \bf 1.1. Database elements})
-should be Times 11-point boldface, initially capitalized, flush left,
-with one blank line before, and one after. If you require a third-order
-heading (we discourage it), use 10-point Times, boldface, initially
-capitalized, flush left, preceded by one blank line, followed by a period
-and your text on the same line.
-
-%-------------------------------------------------------------------------
-\subsection{Footnotes}
-
-Please use footnotes\footnote {This is what a footnote looks like.  It
-often distracts the reader from the main flow of the argument.} sparingly.
-Indeed, try to avoid footnotes altogether and include necessary peripheral
-observations in
-the text (within parentheses, if you prefer, as in this sentence).  If you
-wish to use a footnote, place it at the bottom of the column on the page on
-which it is referenced. Use Times 8-point type, single-spaced.
-
-
-%-------------------------------------------------------------------------
-\subsection{References}
-
-List and number all bibliographical references in 9-point Times,
-single-spaced, at the end of your paper. When referenced in the text,
-enclose the citation number in square brackets, for
-example~\cite{Authors14}.  Where appropriate, include the name(s) of
-editors of referenced books.
-
-\begin{table}
-\begin{center}
-\begin{tabular}{|l|c|}
-\hline
-Method & Frobnability \\
-\hline\hline
-Theirs & Frumpy \\
-Yours & Frobbly \\
-Ours & Makes one's heart Frob\\
-\hline
+\begin{table}[t]
+\centering\small
+\caption{数据来源与标注形式}
+\label{tab:datasets}
+\begin{tabular}{@{}p{1.6cm}p{1.4cm}p{2.6cm}@{}}
+\toprule
+数据集 & 任务 & 标注形式 \\
+\midrule
+AVA & 美学评分 & 1--10 分分布 \\
+KU-PCP & 构图分类 & 9 类多标签 \\
+Places365 & 场景识别 & 场景类别 \\
+FiveK & 自动调色 & 原图/专家修图配对 \\
+本人摄影集 & 主体检测 & YOLO 边界框 \\
+\bottomrule
 \end{tabular}
-\end{center}
-\caption{Results.   Ours is better.}
 \end{table}
 
-%-------------------------------------------------------------------------
-\subsection{Illustrations, graphs, and photographs}
+\subsection{公开数据的清洗与格式转换}
 
-All graphics should be centered.  Please ensure that any point you wish to
-make is resolvable in a printed copy of the paper.  Resize fonts in figures
-to match the font in the body text, and choose line widths which render
-effectively in print.  Many readers (and reviewers), even of an electronic
-copy, will choose to print your paper in order to read it.  You cannot
-insist that they do otherwise, and therefore must not assume that they can
-zoom in to see tiny details on a graphic.
+原始数据集的标注由原作者完成。我额外做了以下工作，流程如图~\ref{fig:dataprep} 所示。
 
-When placing figures in \LaTeX, it's almost always best to use
-\verb+\includegraphics+, and to specify the  figure width as a multiple of
-the line width as in the example below
-{\small\begin{verbatim}
-   \usepackage[dvips]{graphicx} ...
-   \includegraphics[width=0.8\linewidth]
-                   {myfile.eps}
-\end{verbatim}
-}
+\begin{itemize}
+\setlength{\itemsep}{2pt}
+\setlength{\parskip}{0pt}
+\item \textbf{AVA}：读取官方 train/test 列表，过滤损坏图片；将评分分布转为 NIMA 训练所需的 10 维概率向量；按官方划分保留测试集。
+\item \textbf{KU-PCP}：将 XML 与文本标签转为 9 维多标签向量，并划分 train/val。
+\item \textbf{Places365}：按官方目录结构读取类别文件夹，映射到本系统的场景子集。
+\item \textbf{FiveK}：配对原图与专家修图路径，生成训练用的 input/target 列表；部分实验还做了缩放到统一分辨率。
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=5mm and 7mm,
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize,
+    inner sep=4pt, minimum height=7mm},
+  raw/.style={box, fill=blue!10, draw=blue!60},
+  proc/.style={box, fill=orange!15, draw=orange!70!black},
+  fmt/.style={box, fill=green!12, draw=green!50!black},
+  arr/.style={-{Latex[length=2mm]}, thick, draw=gray!70}]
+  \node[raw] (dl) {下载\\官方数据集};
+  \node[raw, right=of dl] (ex) {解压\\读取标注};
+  \node[proc, right=of ex] (cl) {清洗\\过滤损坏图};
+  \node[proc, below=of cl] (sp) {划分\\train/val/test};
+  \node[fmt, left=of sp] (cv) {格式转换\\概率向量/多标签/配对};
+  \node[fmt, left=of cv] (tr) {训练所需\\列表与张量};
+  \draw[arr] (dl) -- (ex);
+  \draw[arr] (ex) -- (cl);
+  \draw[arr] (cl) -- (sp);
+  \draw[arr] (sp) -- (cv);
+  \draw[arr] (cv) -- (tr);
+\end{tikzpicture}
+\caption{公开数据集预处理流程：下载、解压读标注、清洗、划分、按各任务转换为训练格式}
+\label{fig:dataprep}
+\end{figure}
+
+各数据集样例见图~\ref{fig:datasamples}。
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/data_samples.png}
+\caption{四个公开数据集样例：AVA（用于美学评分训练，内容题材广）、KU-PCP（用于构图评分训练）、Places365（用于场景分类训练）、FiveK（学习调色）}
+\label{fig:datasamples}
+\end{figure}
+
+\subsection{采集照片与边界框标注}
+
+我自己拍摄并整理了一个小型照片集，题材包括人像、夜景、美食、街景等常见拍摄题材（采集统计见表~\ref{tab:annot}）。本人摄影集规模有限，不足以训练美学、构图等大模型，因此这些模型的训练仍使用公开数据集训练；使用自己的摄影作品有两个目的：一是完整走一遍“采集、清洗、标注、格式转换”的流程，二是作为真实场景的测试样本，检验 COCO 预训练的 RT-DETR 在我自己照片上的检测效果。
+
+我对所有拍摄的照片进行标注，用 LabelImg 标注了 YOLO 格式边界框（见第~\ref{sec:annot-guide} 节）。
+
+\begin{table}[t]
+\centering\small
+\caption{本人摄影照片统计与标注情况}
+\label{tab:annot}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+题材 & 采集张数 \\
+\midrule
+人像 & 5 \\
+美食 & 9 \\
+夜景 & 6 \\
+街景 & 4 \\
+\midrule
+合计 & 24 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+这批数据不用于训练检测器（样本太少），只作为测试集：把 COCO 预训练的 RT-DETR 直接跑在自采照片上，观察其检测效果（图~\ref{fig:detect}）。
+
+\subsection{LabelImg 标注流程}
+\label{sec:annot-guide}
+
+（1）安装：\texttt{pip install labelImg}，运行 \texttt{labelImg}。（2）在 View 菜单选 YOLO 格式。（3）建立 \texttt{classes.txt}，写入 person、 night、building、food、animal 等类别。（4）Open Dir 打开图片文件夹，逐张按 W 键画框，Ctrl+S 保存。（5）每张图生成同名 \texttt{.txt}。（6）按 7:2:1 划分 train/val/test。
+
+\section{传统图像处理模块}
+\label{sec:dip}
+
+\subsection{预处理与空间滤波}
+
+\textbf{与神经网络输入的关系：} Swin 训练时并非直接把原图缩到 $224\times224$，而是先将短边缩到 256，再居中裁切 $224\times224$。这与 DIP 预处理一致，避免构图被强行拉伸。
+
+灰度化 $Y=0.299R+0.587G+0.114B$。空间滤波对均值、高斯、中值三种进行对比（图~\ref{fig:dip}）。
+
+\subsection{曝光、白平衡与色彩}
+
+曝光由灰度直方图判断过曝/欠曝（图~\ref{fig:hist}）。色彩在 HSV 空间统计主色相，用于建议文案与雷达的"色彩"维度。
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/dip_basic.png}
+\caption{学校建筑群全景上的基础 DIP 处理：原图、灰度化、均值/高斯/中值滤波，可见均值与高斯滤波使画面整体变模糊}
+\label{fig:dip}
+\end{figure*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/exposure_hist.png}
+\caption{拍摄的三张照片的亮度直方图（按平均亮度排序）：夜景明显欠曝（亮度均值约 50，像素堆积在暗部），中间一张分布相对均匀，最后一张偏亮（均值约 185，像素集中在高亮区），系统据此给出曝光偏暗/偏亮的提示}
+\label{fig:hist}
+\end{figure*}
+
+\section{深度学习与神经网络方法}
+\label{sec:dl}
+
+\subsection{模型选型：为什么用 Swin 和 RT-DETR}
+
+Swin Transformer 和 RT-DETR 是在课程讨论班上与组员一起学习的模型，因此本项目的主要模型和检测模块选用它们，而不是比较不同网络。
+
+与更常见的 ResNet 相比：ResNet 用卷积堆叠，擅长局部纹理；Swin 把 Transformer 的注意力限制在窗口内再移位，能在可接受的计算量下看到更大范围的结构。与 YOLO 相比：YOLO 系列以速度快著称，但需要 NMS 后处理；RT-DETR 属于 DETR 系列，在 COCO 上预训练后可直接输出检测框。原论文~\cite{rtdetr} 报告其在速度与精度上优于同档 YOLO，我选用 RT-DETR 主要是因为讨论班学到了而且想找一个项目用一下，而且有现成 COCO 权重可用。
+
+\subsection{Swin多任务多个头}
+\label{sec:swin}
+
+美学、构图、场景三个任务输入都是同一张图，共用一个 Swin~\cite{swin} 主体，只在末尾换不同的小头（图~\ref{fig:swin}）。主体先用 \texttt{swin\_tiny} 跑通，再用 \texttt{swin\_base} 训最终模型；ImageNet 预训练权重来自 timm。
+
+输入流程与代码一致：短边 256 $\rightarrow$ 裁中间 $224\times224$ $\rightarrow$ Swin 分块提取特征 $\rightarrow$ 全局池化得到向量 $\rightarrow$ 三个任务头。美学头输出 10 维分布（NIMA~\cite{nima}），分数取期望；损失用 EMD：
+\begin{equation}
+\bar{s}=\sum_{i=1}^{10} i\,\hat{p}_i,\quad
+\mathrm{EMD}(p,\hat{p})=\Big(\tfrac{1}{N}\sum_{k=1}^{N}\big|\mathrm{CDF}_p(k)-\mathrm{CDF}_{\hat{p}}(k)\big|^{2}\Big)^{1/2}.
+\end{equation}
+构图头对9类各输出 logit，BCE 训练；场景头在 Places365 上 softmax 分类。AVA 与 KU-PCP 不重叠，因此三个头分别训练后再放到同一模型上。
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=5mm and 8mm,
+  arr/.style={-{Latex[length=2mm]}, thick},
+  innode/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, fill=violet!15, minimum width=1.5cm},
+  bb/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, fill=orange!20, line width=0.9pt, minimum width=1.6cm, minimum height=0.9cm},
+  hd/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, fill=teal!15, minimum width=1.7cm}]
+  \node[innode] (imgin) {输入\\256$\to$224};
+  \node[bb, right=of imgin] (swin) {Swin\\主体};
+  \node[hd, right=10mm of swin, yshift=7mm] (h3) {场景头};
+  \node[hd, right=10mm of swin] (h1) {美学头\\10 维分布};
+  \node[hd, right=10mm of swin, yshift=-7mm] (h2) {构图头\\9 类};
+  \node[hd, below=8mm of swin] (ref) {参考图\\特征向量};
+  \draw[arr, blue!70] (imgin) -- (swin);
+  \draw[arr, teal!70] (swin.east) -- (h3.west);
+  \draw[arr, teal!70] (swin.east) -- (h1.west);
+  \draw[arr, teal!70] (swin.east) -- (h2.west);
+  \draw[arr, violet!70] (swin.south) -- (ref.north);
+\end{tikzpicture}
+\caption{Swin 多任务结构}
+\label{fig:swin}
+\end{figure}
+
+\subsubsection{参考图推荐}
+
+系统还会从 AVA 高分图库中找几张“风格或场景相近”的参考图给用户对照。做法是：用 Swin Transformer模型输出的特征向量表示一张图，在已建好的索引里找距离最近的若干张。索引构建借助 FAISS 库~\cite{faiss} 完成，具体建库脚本在参考开源示例和 AI 工具提示下改写，并非本人从零推导算法，因此不作为方法创新点，这是为了完善功能。
+
+\subsection{RT-DETR 主体检测}
+\label{sec:rtdetr}
+
+要把阅读画面（起码要知道画面里有什么），需要目标检测。我使用 COCO 预训练的 RT-DETR-L 权重，直接推理，不再微调。检测框用于：（1）在建议里写“检测到人物/车辆”等；（2）把框中心与三分线比较，提示主体是否偏离，然后写到AI教练的建议里。
 
 
-%-------------------------------------------------------------------------
-\subsection{Color}
+\subsection{U2-Net 显著性}
+\label{sec:u2net}
 
-Please refer to the author guidelines on the CVPR 2017 web page for a discussion
-of the use of color in your document.
+检测框是矩形，但“视觉重心”更适合用显著性图描述。U2-Net~\cite{u2net} 是嵌套 U 形结构的Encoder-Decoder网络，输出与输入同尺寸的单通道显著性图。我使用预训练 ONNX 权重，抠出高显著区域后计算重心，使用三分网格判断主体偏上/偏下/偏左/偏右，给出AI教练的评判。图~\ref{fig:u2net} 是在拍摄的照片上的可视化：猫、人手等主体都被准确高亮显示，目标识别准确。
 
-%------------------------------------------------------------------------
-\section{Final copy}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/u2net_saliency.png}
+\caption{U2-Net 在照片上的显著性结果，可见主体区域被高亮}
+\label{fig:u2net}
+\end{figure}
 
-You must include your signed IEEE copyright release form when you submit
-your finished paper. We MUST have this form before your paper can be
-published in the proceedings.
+\subsection{可学习 3D-LUT 自动调色}
+\label{sec:lut}
 
+固定 .cube LUT 调色快，但不看图像内容。Zeng 等~\cite{lut3d} 提出可学习 3D-LUT：维护若干基础三维颜色表，再用一个小 CNN 根据输入图预测组合权重，得到“这张图专用”的 LUT，最后对每个像素查表（三线性插值）。结构示意如图~\ref{fig:lut3d}。我按论文思路在 FiveK 上训练，目标是输出尽量接近专家修图，用 PSNR 评价。
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=4mm and 6mm,
+  arr/.style={-{Latex[length=2mm]}, thick},
+  bx/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, inner sep=3pt}]
+  \node[bx, fill=yellow!20] (lutin) {输入图像};
+  \node[bx, fill=cyan!15, right=of lutin] (cnn) {小 CNN\\预测权重};
+  \node[bx, fill=orange!15, above=of cnn] (bases) {基础 3D-LUT};
+  \node[bx, fill=green!15, right=of cnn] (merge) {加权组合\\得到 LUT};
+  \node[bx, fill=pink!15, right=of merge] (lutout) {查表输出\\调色图};
+  \draw[arr] (lutin) -- (cnn);
+  \draw[arr] (bases) -- (merge);
+  \draw[arr] (cnn) -- (merge);
+  \draw[arr] (merge) -- (lutout);
+  \draw[arr] (lutin.north east) to[bend left=12] (lutout.north west);
+\end{tikzpicture}
+\caption{3D-LUT 结构示意（据~\cite{lut3d}）}
+\label{fig:lut3d}
+\end{figure}
+
+训练细节（平滑正则、单调约束等）来自原论文。
+
+\subsection{多模态模型Qwen-VL 与 InstructPix2Pix}
+
+Qwen2.5-VL-7B~\cite{qwenvl} 用于生成更口语化的点评；InstructPix2Pix~\cite{ip2p} 用于“一句话改图”。二者默认关闭，不影响主流程，详见第~\ref{sec:exp-fail} 节。
+
+\subsection{训练设置}
+
+表~\ref{tab:train} 汇总主要超参数。训练时每个 epoch 在验证集上算 SRCC / macro-F1 / acc，保存验证指标最好的 checkpoint；未额外实现 early stopping，实际上3个epoch就达到最好效果，而后面27个epoch是在过拟合，浪费了大量时间。
+
+\begin{table}[t]
+\centering\small
+\caption{训练超参数}
+\label{tab:train}
+\begin{tabular}{@{}ll@{}}
+\toprule
+项目 & 设置 \\
+\midrule
+优化器 & AdamW，weight decay 0.05 \\
+学习率 & 主体 $10^{-4}$（Base 用 $5\times10^{-5}$），头 $10^{-3}$ \\
+调度 & warmup 2 epoch + cosine \\
+批大小 & Tiny 64 / Base 32 \\
+输入 & 短边 256，居中裁 $224\times224$ \\
+数据增强 & 等比例缩放+居中+轻水平翻转 \\
+验证策略 & 每 epoch 验证，保留最优 checkpoint \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{实验过程与结果}
+\label{sec:exp}
+
+\subsection{实验环境}
+
+实验在 NVIDIA RTX 3090（24\,GB 显存）上进行，系统为 Ubuntu，Python 3.14 + PyTorch。训练epoch数以及训练时间请见表~\ref{tab:env}。可以看到，美学与场景两个在大数据集（AVA 全量、Places365）上训练的任务最耗时（各 8 至 12 小时），而构图（KU-PCP 数据量小）与 3D-LUT 仅需十几分钟。
+
+\begin{table}[t]
+\centering\small
+\caption{实验环境与各任务训练耗时（取自日志）}
+\label{tab:env}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+任务 & 数据规模 & 轮数 & 耗时 \\
+\midrule
+美学 (Base) & AVA 全量 & 30 & 约 8.2 h \\
+场景 & Places365 & 20 & 约 11.8 h \\
+构图 & KU-PCP & 40 & 约 12 min \\
+3D-LUT & FiveK & 30 & 约 9 min \\
+\bottomrule
+\end{tabular}
+\\[2pt]
+\end{table}
+
+\subsection{训练过程曲线}
+
+图~\ref{fig:traincurve} 给出四个任务的验证指标随训练轮数的变化。可以看到几条共同规律：前几个 epoch 指标快速上升，随后进入平台期；美学的 SRCC 在第 12 个 epoch 附近有一次回落又恢复；场景准确率在约第 3 个 epoch 达到峰值后略有回落，说明此时已接近过拟合，当然最终保存的是验证最优的 checkpoint。
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/train_curves.png}
+\caption{四个任务的验证指标随训练轮数变化：美学 SRCC、构图 macro-F1、场景准确率、3D-LUT 的 PSNR}
+\label{fig:traincurve}
+\end{figure}
+
+图~\ref{fig:scatter} 把美学模型在 AVA 验证集上的预测分与真值画成散点：点大致沿对角线分布，说明模型预测与人工评分整体一致，偏差主要集中在中间分段（5--6 分），这也是 AVA 中样本最密集、最难区分的区间。
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.86\linewidth]{figures/aesthetic_scatter.png}
+\caption{美学模型预测分与真值散点（AVA 验证集）}
+\label{fig:scatter}
+\end{figure}
+
+\subsection{定量结果}
+
+表~\ref{tab:main} 汇总各任务最终结果。5 万 AVA 子集 SRCC 0.677 仅用于前期验证；最终采用全量25万张图片训练的最终结果0.732。
+
+\begin{table}[t]
+\centering\small
+\caption{各任务定量结果}
+\label{tab:main}
+\begin{tabular}{@{}lll@{}}
+\toprule
+任务 & 数据 & 指标 \\
+\midrule
+美学评分 & AVA 全量 & SRCC 0.732 / PLCC 0.733 \\
+美学评分 & AVA 5 万子集 & SRCC 0.677 \\
+构图分类 & KU-PCP & macro-F1 0.719 \\
+场景识别 & Places365 v2 & acc 79.9\% \\
+3D-LUT & FiveK & PSNR 19.36 dB \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{定性结果}
+
+图~\ref{fig:detect} 与图~\ref{fig:crop} 分别为主体检测与智能裁切（六维雷达评分见系统界面图~\ref{fig:ui}）。智能裁切流程：生成多个候选框、美学头逐个打分、选取得分最高的几个。
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/detect_custom.png}
+\caption{COCO 预训练 RT-DETR 在拍摄照片上的检测结果（框上为类别与置信度）：猫的合影检出三只猫，室内音乐会场景检出大量人物、座椅与笔记本电脑，户外场景检出小船、绿植等（识别的不好），夜景因光照不足仅检出一个交通标志，说明暗光条件下，模型功能受限}
+\label{fig:detect}
+\end{figure*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/ui_edit.png}
+\caption{调色与智能裁切界面，右侧为按美学分排序的裁切候选}
+\label{fig:crop}
+\end{figure}
+
+\subsection{未达预期的模块}
+\label{sec:exp-fail}
+
+\textbf{专业调色数据集上 3D-LUT 更差。} WebP 版 FiveK 配对训练后 PSNR 仅约 14.2 dB，明显低于普通版数据集划分的 19.36 dB（图~\ref{fig:lutcmp}）。按理说，专业调色的数据集上训练的效果更好，但实际效果反而更差。两条曲线从第一个 epoch 起就拉开差距且始终未追平，说明问题不在训练不足，而在数据本身。具体原因我不是很清楚，从实际效果来看，专业调色数据集的调色效果确实不如普通版数据集。
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{figures/lut3d_compare.png}
+\caption{两版 3D-LUT 的验证 PSNR：标准 FiveK 始终优于专家 WebP 版}
+\label{fig:lutcmp}
+\end{figure}
+
+\textbf{InstructPix2Pix 效果不好。} 它基于 Stable Diffusion：文本指令与输入图一起编码，经 U-Net 去噪生成编辑结果，本质是扩散模型"重画"，不是简单的调色。本以为会得到很有艺术感的照片，但实际上画面边缘涂抹感或而且主体变形，风格有点像毕加索的绘画，本人难以欣赏，因此此功能有待完善。
+
+\textbf{VLM 改图规划不稳定。} Qwen2.5-VL-7B 用于把自然语言转成改图步骤，但是很多时候好像听不懂人话。失败原因包括可能是7B规模对复杂指令规划能力有限。因此主流程还是用写死规则来兜底。
+
+\section{项目实现与界面}
+\label{sec:impl}
+
+先用 PySide6 做桌面版，后加 FastAPI 网页版。网页布局与部分前端交互在 Cursor Composer 2.5 Fast 进行vibecoding下完成。系统主界面见图~\ref{fig:ui}：左侧上传待分析照片后，右侧实时给出综合评分与六维雷达；点开“教练报告”可看到分项诊断、拍摄参数复盘与拍摄、后期建议（图~\ref{fig:report}），这是本系统区别于普通评分工具的核心功能。
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/ui_main.png}
+\caption{网页端分析界面，上传照片后给出综合评分与六维雷达}
+\label{fig:ui}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/ui_report.png}
+\caption{教练报告示例，分项诊断、拍摄参数复盘与拍摄、后期建议}
+\label{fig:report}
+\end{figure}
+
+\section{讨论与总结}
+
+使用传统DIP算法进行基础的图像处理，神经网络提供美学/构图等判断其他，两者结合做成雷达图。
+
+局限性：“美”的没有非常客观的标准。不同的人面对喜欢的照片风格不同，进而导致对照片的评分不同；InstructPix2Pix/VLM 不稳定；多模态模型并不能把自然语言转换成明确指令，交给训练好的下游网络。
+
+\section*{个人贡献}
+% ⚠️手写
+本项目由本人独立完成：数据准备与标注、模型训练、DIP 与推理引擎、网页/桌面界面（UI借助Cursor辅助）、报告润色与排版。
+
+\section*{AI 使用说明}
+
+\textbf{作为研究对象的 AI 模型}（项目核心，由本人调用/训练/调参）：Swin Transformer（美学/构图/场景多任务）、RT-DETR（主体检测）、U2-Net（显著性）、可学习 3D-LUT（调色），以及作为选做的 Qwen2.5-VL 与 InstructPix2Pix。这些模型的选型、训练、评测与结果分析均由本人完成。
+
+\textbf{作为开发辅助的 AI 工具}：（1）网页前端的部分布局与交互代码借助 Cursor 的 Composer 2.5 Fast 生成，核心后端 API 与模型调用由本人编写；（2）本报告的 LaTeX 排版、部分文字润色，以及若干绘图脚本（如从训练日志 \texttt{metrics.csv} 绘制曲线I 编程助手协助下完成；（3）调试编译错误时参考了 AI 的建议。
+
+\textbf{使用原则}：所有由 AI 生成或辅助的内容均经本人阅读、修改与验证；实验数据、图表数值与结论均来自本人真实运行的结果，未由 AI 杜撰。报告中的观点、实验设计与最终判断由本人负责。
 
 {\small
 \bibliographystyle{ieee}

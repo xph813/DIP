@@ -1,0 +1,46 @@
+{
+    "python-envs.defaultEnvManager": "ms-python.python:conda",
+    "python-envs.defaultPackageManager": "ms-python.python:conda",
+    "python-envs.pythonProjects": [],
+    "python.defaultInterpreterPath": "/opt/anaconda3/envs/DeepL/bin/python",
+
+    "files.associations": {
+        "*.tex": "latex"
+    },
+
+    "latex-workshop.latex.recipe.default": "latexmk (xelatex)",
+    "latex-workshop.latex.build.enableMagicComments": false,
+    "latex-workshop.latex.outDir": "%DIR%",
+
+    "latex-workshop.latex.external.build.command": "/Users/xph/Desktop/DIP_project/DIP/latex/compile.sh",
+    "latex-workshop.latex.external.build.args": [],
+
+    "latex-workshop.latex.search.rootFiles.include": [
+        "**/egpaper_final.tex"
+    ],
+    "latex-workshop.latex.search.rootFiles.exclude": [
+        "**/egpaper_for_review.tex"
+    ],
+
+    "latex-workshop.latex.autoBuild.run": "never",
+
+    "latex-workshop.latex.clean.method": "command",
+    "latex-workshop.latex.clean.command": "/Users/xph/Desktop/DIP_project/DIP/latex/clean.sh",
+    "latex-workshop.latex.clean.args": [],
+
+    "latex-workshop.view.pdf.viewer": "tab",
+
+    "latex-workshop.latex.tools": [
+        {
+            "name": "latexmk_xelatex",
+            "command": "/Users/xph/Desktop/DIP_project/DIP/latex/compile.sh",
+            "args": []
+        }
+    ],
+    "latex-workshop.latex.recipes": [
+        {
+            "name": "latexmk (xelatex)",
+            "tools": ["latexmk_xelatex"]
+        }
+    ]
+}

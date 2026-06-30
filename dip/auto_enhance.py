@@ -1,4 +1,4 @@
-"""MVP 一键优化：曝光 + 白平衡 + 拉直。"""
+"""一键优化：曝光 + 白平衡 + 拉直。"""
 from __future__ import annotations
 
 import cv2

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""AVA 美学评分训练（MVP）— 含实验记录、完整断点续训。"""
+"""AVA 美学评分训练：含实验记录与断点续训。"""
 from __future__ import annotations
 
 import argparse

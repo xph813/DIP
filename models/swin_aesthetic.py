@@ -1,4 +1,4 @@
-"""Swin 美学评分模型（MVP：单任务）。"""
+"""Swin 美学评分模型（单任务头）。"""
 from __future__ import annotations
 
 from pathlib import Path

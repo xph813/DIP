@@ -31,7 +31,9 @@ coverage.xml
 *.cover
 
 # --- IDE / OS ---
-.vscode/
+# 保留 .vscode/settings.json（LaTeX/XeLaTeX 编译配置），其余 .vscode 内容忽略
+.vscode/*
+!.vscode/settings.json
 .idea/
 *.swp
 *.swo
@@ -80,6 +82,21 @@ runs/
 tensorboard/
 mlruns/
 
+# --- Ultralytics / YOLO 自动下载与运行产物 ---
+yolo*.pt
+rtdetr*.pt
+*.engine
+.ultralytics/
+
+# --- 大体积原始照片/RAW（仅本地，勿入库；报告插图在 figures/ 已生成）---
+*.dng
+*.DNG
+*.HEIC
+*.heic
+*.CR2
+*.NEF
+*.ARW
+
 # --- Local test media & redundant archives ---
 test.jpeg
 test1.jpeg
@@ -101,3 +118,16 @@ temp/
 *.exe
 *.app
 *.dmg
+
+# --- LaTeX 编译中间产物（保留 .tex / .bib / .pdf 与 figures/）---
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.synctex.gz
+*.out
+*.toc
+*.xdv
+# 说明：报告插图 DIP/latex/figures/*.png 需要提交（不在忽略范围内），
+# 否则在 Overleaf 或他人机器上无法编译出图。

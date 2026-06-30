@@ -1,4 +1,4 @@
-"""AI 摄影 Coach — FastAPI 网页服务（完整功能）。"""
+"""AI 摄影 Coach 网页服务（FastAPI）。"""
 from __future__ import annotations
 
 import asyncio
