@@ -4,7 +4,8 @@
 
 给一张照片，它会打一个美学分、画出六维雷达图，指出曝光、构图、色彩这些方面的问题，再用中文给出拍摄和后期的改进建议；也可以一键调色、智能裁切。桌面版和网页版都能跑。
 
-仓库地址：<https://github.com/xph813/DIP>
+仓库地址：<https://github.com/xph813/DIP>  
+演示视频（B 站）：<https://www.bilibili.com/video/BV1b2Th6oEUm>
 
 ![网页端分析界面](DIP/latex/figures/ui_main.png)
 

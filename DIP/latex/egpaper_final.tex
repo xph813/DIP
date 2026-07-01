@@ -29,13 +29,13 @@
 
 \begin{document}
 
-\title{AI 摄影教练：传统图像处理与深度神经网络的结合}
+\title{AI 摄影教练：数字图像处理与深度神经网络的结合}
 \author{冯江雨25215127\\
 {\tt\small fengjy78@mail2.sysu.edu.cn}}
 \maketitle
 
 \begin{abstract}
-本文记录了数字图像处理课程大作业中实现的一套桌面/网页端"AI 摄影教练"系统。系统对一张照片给出美学评分、分项诊断、拍摄与后期建议，并支持自动调色与裁切。核心由四部分构成：以 Swin Transformer 为共享主题的多任务网络（美学、构图、场景）；RT-DETR 主体检测与 U2-Net 显著性；FiveK 上训练的可学习 3D-LUT；以及 OpenCV 实现的曝光/白平衡/色彩等基础诊断。四者在六维雷达图中汇总后再生成建议。训练与评测使用 AVA、KU-PCP、Places365、FiveK 等公开数据集，以及一批自己拍摄的照片并用 LabelImg 标注的照片。最终训练结果：美学评分 SRCC 0.732，构图 macro-F1 0.719，场景准确率 79.9\%，3D-LUT 验证 PSNR 19.36 dB。未达预期模块：专家版 3D-LUT 反而更差、InstructPix2Pix与多模态模型VLM改图不稳定。代码仓库：\url{https://github.com/xph813/DIP}。
+本文记录了数字图像处理课程大作业中实现的一套桌面/网页端"AI 摄影教练"系统。系统对一张照片给出美学评分、分项诊断、拍摄与后期建议，并支持自动调色与裁切。核心由四部分构成：以 Swin Transformer 为共享主题的多任务网络（美学、构图、场景）；RT-DETR 主体检测与 U2-Net 显著性；FiveK 上训练的可学习 3D-LUT；以及 OpenCV 实现的曝光/白平衡/色彩等基础诊断。四者在六维雷达图中汇总后再生成建议。训练与评测使用 AVA、KU-PCP、Places365、FiveK 等公开数据集，以及一批自己拍摄的照片并用 LabelImg 标注的照片。最终训练结果：美学评分 SRCC 0.732，构图 macro-F1 0.719，场景准确率 79.9\%，3D-LUT 验证 PSNR 19.36 dB。未达预期模块：专家版 3D-LUT 反而更差、InstructPix2Pix与多模态模型VLM改图不稳定。代码仓库：\url{https://github.com/xph813/DIP}.视频介绍：\url{https://www.bilibili.com/video/BV1b2Th6oEUm}.
 \end{abstract}
 
 \section{引言}
@@ -243,17 +243,17 @@ Swin Transformer 和 RT-DETR 是在课程讨论班上与组员一起学习的模
 \begin{figure}[t]
 \centering
 \begin{tikzpicture}[
-  node distance=5mm and 8mm,
+  node distance=8mm and 10mm,
   arr/.style={-{Latex[length=2mm]}, thick},
   innode/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, fill=violet!15, minimum width=1.5cm},
   bb/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, fill=orange!20, line width=0.9pt, minimum width=1.6cm, minimum height=0.9cm},
-  hd/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, fill=teal!15, minimum width=1.7cm}]
+  hd/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, fill=teal!15, minimum width=1.8cm, inner sep=3pt}]
   \node[innode] (imgin) {输入\\256$\to$224};
   \node[bb, right=of imgin] (swin) {Swin\\主体};
-  \node[hd, right=10mm of swin, yshift=7mm] (h3) {场景头};
-  \node[hd, right=10mm of swin] (h1) {美学头\\10 维分布};
-  \node[hd, right=10mm of swin, yshift=-7mm] (h2) {构图头\\9 类};
-  \node[hd, below=8mm of swin] (ref) {参考图\\特征向量};
+  \node[hd, right=of swin] (h1) {美学头\\10 维分布};
+  \node[hd, above=of h1] (h3) {场景头};
+  \node[hd, below=of h1] (h2) {构图头\\9 类};
+  \node[hd, below=of swin] (ref) {参考图\\特征向量};
   \draw[arr, blue!70] (imgin) -- (swin);
   \draw[arr, teal!70] (swin.east) -- (h3.west);
   \draw[arr, teal!70] (swin.east) -- (h1.west);
